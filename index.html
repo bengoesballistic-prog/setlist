@@ -332,7 +332,8 @@ function startDaily(){
 }
 function shareText(){
   const p=S.history.map(h=>pts(h.answers[0]));
-  return `Setlist Daily #${S.daily.no}: ${p.reduce((a,b)=>a+b,0)} points\n${p.join(' · ')}`;
+  const site=location.protocol==='https:'&&!/claude/i.test(location.hostname)?location.host+location.pathname.replace(/index\.html$/,''):'';
+  return `Setlist Daily #${S.daily.no}: ${p.reduce((a,b)=>a+b,0)} points\n${p.join(' · ')}${site?'\n'+site:''}`;
 }
 function showDaily(){
   $('dNo').textContent=`Setlist Daily #${S.daily.no}`;
