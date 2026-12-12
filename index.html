@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Setlist</title>
-<meta name="claude:search" content="Setlist is a pass-and-play music trivia party game. Each round shows a famous artist and every player secretly names one of their songs before the timer runs out; the bigger the hit, the fewer the points, so deep cuts score the most. It looks like a record shop poster with a spinning vinyl record as the timer. A Daily mode gives everyone the same seven artists each day with a copyable score to share. Similar to rare-answer trivia games, Wordle-style daily puzzles and name-that-song games.">
+<meta name="claude:search" content="Setlist is a pass-and-play music trivia party game. Each round shows a famous artist and every player secretly names one of their songs before the timer runs out; the bigger the hit, the fewer the points, so deep cuts score the most. It looks like a record shop poster with a spinning vinyl record as the timer. A Daily mode gives everyone the same seven artists each day with a copyable score to share, and online parties let friends join from their own phones with a four-letter code. Similar to rare-answer trivia games, Wordle-style daily puzzles and name-that-song games.">
 <meta name="description" content="Setlist is a free music party game. You get an artist and name one of their songs before the clock runs out: the bigger the hit, the fewer the points. Play the Daily or pass the phone with friends.">
 <meta property="og:title" content="Setlist">
 <meta property="og:description" content="You get an artist, you name one of their songs. The bigger the hit, the fewer the points. New Daily every day.">
@@ -127,6 +127,31 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
 .bn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rev-foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:24px}
 
+.ocard{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);color:var(--cink);border-radius:16px;padding:14px 16px;width:100%;max-width:440px;box-shadow:0 10px 0 -5px rgba(0,0,0,.25)}
+.ocard b{display:block;font:400 24px/1.1 Anton,Impact,sans-serif}
+.ocard span{display:block;font-size:14px;line-height:1.35;margin-top:4px;color:var(--mute)}
+.obtns{display:flex;gap:8px;flex-wrap:wrap}
+.ocard .dbtn{background:var(--cink);color:var(--card)}
+.ocard .dbtn.alt{background:none;color:var(--cink);border:2px solid var(--cink)}
+.code{font:400 clamp(56px,12vw,96px)/1 Anton,Impact,sans-serif;letter-spacing:.08em;margin:0}
+.joinbox{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.qr{width:clamp(140px,20vw,200px);aspect-ratio:1;background:#fff;border-radius:16px;padding:10px;box-shadow:0 12px 0 -6px rgba(0,0,0,.25)}
+.qr svg{width:100%;height:100%;display:block}
+.url{font-weight:800;font-size:clamp(17px,2.4vw,22px);line-height:1.2;overflow-wrap:anywhere;margin:4px 0 10px}
+.pchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;background:var(--field);border:2px solid var(--edge);color:var(--cink);font-weight:700}
+.pchip small{font-size:12px;font-weight:800;background:var(--acc);color:var(--accink);border-radius:99px;padding:1px 7px}
+.pchip.me{border-color:var(--cink)}
+.kick{border:0;background:none;color:var(--mute);font-size:20px;line-height:1;cursor:pointer;padding:0 0 0 4px;min-height:28px}
+#oStatus{justify-content:center}
+#oStatus .pchip{background:var(--track);border-color:transparent;color:var(--ink)}
+#oStatus .pchip.on{background:var(--acc);color:var(--accink)}
+#oRing .vinyl::after{display:none}
+body:not(.ohost) .hostonly,body.ohost .playeronly{display:none!important}
+.ojoin{display:grid;gap:10px;width:100%;max-width:420px}
+.ojoin input{font-size:20px;min-height:56px;background:var(--card);border-color:transparent;text-align:center}
+#oCode{text-transform:uppercase;letter-spacing:.3em;font-weight:800}
+.answers li.me{box-shadow:0 0 0 3px var(--ink)}
+.conn{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--cink);padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:5}
 @media(prefers-reduced-motion:reduce){.spin,.shake,.answers.anim li{animation:none}}
 </style>
 </head>
@@ -143,6 +168,10 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
       <div class="dcard" id="dailyCard">
         <div><b id="dcTitle">Today’s Daily</b><span id="dcSub">7 artists, the same for everyone today. One try.</span></div>
         <button type="button" class="dbtn" id="dcBtn" disabled>Play</button>
+      </div>
+      <div class="ocard" id="onlineCard" hidden>
+        <div><b>Play online</b><span id="ocSub">Everyone on their own phone, anywhere. Host a party and share the code.</span></div>
+        <div class="obtns"><button type="button" class="dbtn" id="hostBtn" disabled>Host</button><button type="button" class="dbtn alt" id="joinBtn">Join</button><button type="button" class="dbtn" id="ocResume" hidden>Back to party</button></div>
       </div>
       <div class="tiers" aria-label="Points by how popular the song is">
         <div class="tier"><span>Big hit<small>Their top 5</small></span><span class="tb"><i style="width:10%"></i></span><b>10</b></div>
@@ -227,6 +256,98 @@ label{display:grid;gap:6px;font-weight:600;font-size:15px}
     <p class="note" id="dNext" style="text-align:left"></p>
   </div>
 </section>
+
+<section id="oJoin" class="screen" hidden>
+  <div class="wrap center">
+    <div class="disc plain" style="width:min(40vw,170px,24vh)"><div class="vinyl spin"></div><div class="sheen"></div></div>
+    <h1 id="oJoinTitle">Join a party</h1>
+    <form id="oJoinForm" class="ojoin" autocomplete="off">
+      <input id="oCode" maxlength="4" placeholder="CODE" aria-label="Party code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false">
+      <input id="oName" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="nickname" enterkeyhint="go">
+      <button class="go" type="submit" id="oJoinGo">Join</button>
+    </form>
+    <p class="msg" id="oJoinMsg" aria-live="polite"></p>
+    <button class="link" id="oJoinBack" type="button">Back</button>
+  </div>
+</section>
+
+<section id="oLobby" class="screen" hidden>
+  <div class="wrap two">
+    <div class="hero">
+      <p class="kicker">Party code</p>
+      <p class="code" id="oCodeBig"></p>
+      <div class="joinbox">
+        <div class="qr hostonly" id="oQr">Loading QR code…</div>
+        <div><p class="kicker">Friends join at</p><p class="url" id="oLink"></p><button class="ghost" id="oCopy" type="button">Copy invite link</button></div>
+      </div>
+      <p class="lede" id="oLobbyMsg"></p>
+    </div>
+    <div class="card">
+      <h2>Players <span id="oCount"></span></h2>
+      <div class="chips" id="oPlayers"></div>
+      <div class="hostonly">
+        <h2>Artists</h2>
+        <div class="chips" id="oGenres"></div>
+        <div class="row2">
+          <label for="oRounds">Rounds
+            <select id="oRounds"><option value="5">5</option><option value="7">7</option><option value="10">10</option></select></label>
+          <label for="oSecs">Time per answer
+            <select id="oSecs"><option value="15">15 seconds</option><option value="25">25 seconds</option><option value="40">40 seconds</option><option value="0">No timer</option></select></label>
+        </div>
+        <button class="go" id="oStart" type="button">Start game</button>
+      </div>
+      <p class="note" id="oSummary"></p>
+      <p class="note"><button class="link" id="oLeave" type="button">Leave party</button></p>
+    </div>
+  </div>
+</section>
+
+<section id="oAnswer" class="screen" hidden>
+  <div class="wrap center">
+    <p class="kicker" id="oRound"></p>
+    <div class="disc" id="oRing"><div class="vinyl spin"></div><div class="sheen"></div><div class="count" id="oCnt"></div></div>
+    <h1 id="oArtist"></h1>
+    <div class="center" id="oBox" style="width:100%">
+      <form id="oForm" class="answer" autocomplete="off">
+        <input id="oGuess" type="text" placeholder="Name one of their songs" aria-label="Song title" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="80">
+        <button class="go" type="submit">Lock it in</button>
+      </form>
+      <p class="msg" id="oMsg" aria-live="polite"></p>
+      <div class="minor">
+        <button class="link" id="oForce" type="button" hidden>Lock it in anyway, the group decides</button>
+        <button class="link" id="oSkip" type="button">I've got nothing</button>
+      </div>
+    </div>
+    <p class="locked" id="oLocked" hidden></p>
+    <div class="chips" id="oStatus"></div>
+    <button class="link hostonly" id="oRevealNow" type="button">Reveal now</button>
+  </div>
+</section>
+
+<section id="oReveal" class="screen" hidden>
+  <div class="wrap" style="max-width:760px">
+    <p class="kicker" id="oRevRound"></p>
+    <h1 id="oRevArtist"></h1>
+    <ol class="answers" id="oAnswers"></ol>
+    <p class="hits" id="oHits"></p>
+    <h2>Scores</h2>
+    <div class="board" id="oBoard"></div>
+    <div class="rev-foot"><button class="go hostonly" id="oNext" type="button">Next round</button><p class="note playeronly" id="oWait" style="margin:0"></p></div>
+  </div>
+</section>
+
+<section id="oFinal" class="screen" hidden>
+  <div class="wrap center">
+    <div class="disc plain" style="width:min(50vw,220px,28vh)"><div class="vinyl spin"></div><div class="sheen"></div></div>
+    <p class="kicker">Final scores</p>
+    <h1 id="oWinner"></h1>
+    <div class="board" id="oFinalBoard"></div>
+    <div class="btns hostonly"><button class="go" id="oAgain" type="button">Play again</button><button class="ghost" id="oToLobby" type="button">Back to lobby</button></div>
+    <p class="note playeronly">The host can start another game.</p>
+    <button class="link" id="oLeave2" type="button">Leave party</button>
+  </div>
+</section>
+<p class="conn" id="oConn" hidden>Reconnecting…</p>
 
 <section id="final" class="screen" hidden>
   <div class="wrap center">
@@ -360,7 +481,7 @@ function drawGenres(){
     return `<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${genres.includes(g)}">${esc(g)}${n?`<small>${n}</small>`:''}</button>`}).join('');
 }
 function drawSetup(){
-  drawPlayers();drawGenres();drawDailyCard();
+  drawPlayers();drawGenres();drawDailyCard();if(typeof oDrawCard==='function')oDrawCard();
   const g=store.get('dc-game',null),r=$('resume');
   r.hidden=!(DATA&&g&&g.phase&&g.phase!=='final');
   if(!r.hidden)r.textContent=`Resume game: round ${g.round+1} of ${g.rounds}`;
@@ -510,6 +631,300 @@ $('dCopy').addEventListener('click',async()=>{
 });
 for(const id of ['menu1','menu2'])$(id).addEventListener('click',()=>{drawSetup();show('setup')});
 
+/* ---- online parties: Firebase Realtime Database over plain REST; the host's phone runs the game ---- */
+const FB='https://setlist-daily-default-rtdb.firebaseio.com';
+const ONLINE_OK=/^https?:$/.test(location.protocol)&&!/claude/i.test(location.hostname);
+const CODE_CHARS='ABCDEFGHJKLMNPQRSTUVWXYZ';
+let ON=null;   /* {code, role:'host'|'player', pid, name, E (host's engine), view (players' copy), es:[], ...} */
+const AIX=name=>DATA.findIndex(a=>a.name===name);
+const rid=p=>p+Math.random().toString(36).slice(2,10);
+const fbReq=(path,method,body)=>fetch(`${FB}/${path}.json`,{method:method||'GET',body:body===undefined?undefined:JSON.stringify(body)})
+  .then(r=>{if(!r.ok)throw new Error('db '+r.status);return r.json()});
+function setAt(root,path,data){
+  const ks=path.split('/').filter(Boolean);if(!ks.length)return data;
+  root=root&&typeof root==='object'?root:{};let o=root;
+  for(const k of ks.slice(0,-1)){if(!o[k]||typeof o[k]!=='object')o[k]={};o=o[k]}
+  const last=ks[ks.length-1];if(data===null)delete o[last];else o[last]=data;
+  return root;
+}
+function fbListen(path,cb){   /* live copy of a database path via server-sent events */
+  let val=null;const es=new EventSource(`${FB}/${path}.json`);
+  es.addEventListener('put',e=>{const d=JSON.parse(e.data);val=setAt(val,d.path,d.data);cb(val)});
+  es.addEventListener('patch',e=>{const d=JSON.parse(e.data);for(const k in d.data)val=setAt(val,d.path+'/'+k,d.data[k]);cb(val)});
+  es.onopen=()=>{$('oConn').hidden=true};es.onerror=()=>{$('oConn').hidden=false};
+  return es;
+}
+function oStop(){if(!ON)return;(ON.es||[]).forEach(x=>x.close());ON.es=[];clearInterval(ON.tick);clearInterval(ON.clock)}
+const inviteLink=code=>`${location.origin}${location.pathname.replace(/index\.html$/,'')}?party=${code}`;
+
+/* -- host engine -- */
+const E=()=>ON.E;
+let pubBusy=false,pubDirty=false;
+async function ePublish(){   /* one write in flight at a time, always the newest state */
+  if(pubBusy){pubDirty=true;return}
+  pubBusy=true;
+  try{do{pubDirty=false;const e=E();e.v++;e.hostNow=Date.now();await fbReq(`rooms/${e.code}/game`,'PUT',{s:JSON.stringify(e)})}while(pubDirty&&ON&&ON.E)}
+  catch(err){$('oConn').hidden=false}
+  finally{pubBusy=false}
+}
+function eJoin(pid,name){
+  const e=E();if(e.players.some(p=>p.id===pid))return false;
+  name=String(name||'').trim().slice(0,20)||'Player';
+  const taken=new Set(e.players.map(p=>p.name.toLowerCase()));let n=name,k=2;
+  while(taken.has(n.toLowerCase()))n=`${name} ${k++}`;
+  e.players.push({id:pid,name:n});return true;
+}
+function eKick(pid){const e=E();e.players=e.players.filter(p=>p.id!==pid);delete e.answers[pid];fbReq(`rooms/${e.code}/joins/${pid}`,'DELETE').catch(()=>{});eMaybeReveal()}
+function eStart(){
+  const e=E(),pool=DATA.map((a,i)=>i).filter(i=>e.settings.genres.includes(DATA[i].genre)),recent=store.get('dc-recent',[]);
+  const order=[...shuffle(pool.filter(i=>!recent.includes(DATA[i].name))),...shuffle(pool.filter(i=>recent.includes(DATA[i].name)))].slice(0,e.settings.rounds).map(i=>DATA[i].name);
+  store.set('dc-recent',[...order,...recent].slice(0,40));
+  e.gid=(e.gid||0)+1;e.order=order;e.round=0;e.history=[];eBegin();
+}
+function eBegin(){const e=E();e.phase='answer';e.answers={};e.deadline=e.settings.secs?Date.now()+e.settings.secs*1000:null}
+function eAnswer(pid,a){
+  const e=E();if(e.phase!=='answer'||e.answers[pid]||!e.players.some(p=>p.id===pid))return;
+  const text=String(a.text||'').trim().slice(0,80),ai=AIX(e.order[e.round]);let ans;
+  if(a.skip||!text)ans={text:'',idx:-1};
+  else if(a.force)ans={text,idx:-1,forced:true};
+  else{const i=match(ai,text);ans=i>=0?{text,idx:i,pos:DATA[ai].pos[i]}:{text,idx:-1,forced:true}}
+  e.answers[pid]=ans;eMaybeReveal();
+}
+function eMaybeReveal(){const e=E();if(e.phase==='answer'&&e.players.length&&e.players.every(p=>e.answers[p.id]))eReveal()}
+function eReveal(){
+  const e=E();if(e.phase!=='answer')return;
+  e.history.push({artist:e.order[e.round],answers:Object.fromEntries(e.players.map(p=>[p.id,e.answers[p.id]||{text:'',idx:-1,out:true}]))});
+  e.phase='reveal';e.deadline=null;
+}
+function eNext(){const e=E();if(e.phase!=='reveal')return;e.round++;if(e.round<e.order.length)eBegin();else e.phase='final'}
+function eAllow(pid){const h=E().history[E().history.length-1],a=h&&h.answers[pid];if(a&&a.idx<0&&a.text)a.allowed=!a.allowed}
+function hostDo(fn){fn();ePublish();oRender()}
+
+/* -- shared view helpers -- */
+function describeAns(ai,ans){
+  const a=DATA[ai];
+  if(ans&&ans.idx>=0){const p=ans.pos??ans.idx,t=tierNo(p);
+    return{song:a.songs[ans.idx],tag:`${TIERS[t].name} · ${a.feat.includes(ans.idx)?'they’re featured':'#'+(p+1)} · ${fmt(a.streams[ans.idx])} streams`,cls:'t'+t,pts:TIERS[t].pts}}
+  if(ans&&ans.text)return{song:`“${ans.text}”`,tag:ans.allowed?'Not on our list, allowed by the group':'Not on our list',cls:'miss',pts:ans.allowed?ALLOW:0,canAllow:true,allowed:!!ans.allowed};
+  return{song:'No answer',tag:ans&&ans.out?'Out of time':'Passed',cls:'miss',pts:0};
+}
+const oScores=e=>e.players.map(p=>({id:p.id,name:p.name,score:e.history.reduce((t,h)=>t+pts(h.answers[p.id]),0)}));
+function oBoard(el,e){
+  const ps=oScores(e).sort((a,b)=>b.score-a.score),max=Math.max(1,...ps.map(p=>p.score));
+  el.innerHTML=ps.map((p,r)=>`<div class="bar${r===0&&p.score>0?' lead':''}"><span class="bn">${esc(p.name)}${p.id===ON.pid?' (you)':''}</span><span class="bt"><i style="width:${(p.score/max*100).toFixed(1)}%"></i></span><span class="bs">${p.score}</span></div>`).join('');
+}
+const hostName=e=>{const h=e.players.find(p=>p.id===e.host);return h?h.name:'the host'};
+let qrFor='';
+function drawQr(url){
+  if(qrFor===url)return;
+  if(!window.qrcode){
+    if(!document.getElementById('qrlib')){const sc=document.createElement('script');sc.id='qrlib';
+      sc.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+      sc.onload=()=>drawQr(url);sc.onerror=()=>{$('oQr').textContent='Use the link instead.'};document.head.appendChild(sc)}
+    return;
+  }
+  qrFor=url;const q=qrcode(0,'M');q.addData(url);q.make();const n=q.getModuleCount();let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+2} ${r+2}h1v1h-1z`;
+  $('oQr').innerHTML=`<svg viewBox="0 0 ${n+4} ${n+4}" shape-rendering="crispEdges" role="img" aria-label="QR code to join the party"><rect width="${n+4}" height="${n+4}" fill="#fff"/><path d="${d}" fill="#111"/></svg>`;
+}
+
+/* -- rendering (same page for host and players; the host also plays) -- */
+function oRender(){
+  if(!ON)return;
+  const e=ON.role==='host'?ON.E:ON.view;
+  document.body.classList.toggle('ohost',ON.role==='host');
+  if(!e){show('oLobby');$('oCodeBig').textContent=ON.code;$('oLobbyMsg').textContent='Joining…';return}
+  const me=e.players.some(p=>p.id===ON.pid);
+  if(me)ON.seen=true;else if(ON.seen){oEnd('You were removed from the party.');return}
+  if(e.phase==='lobby')oLobbyR(e);else if(e.phase==='answer')oAnswerR(e);else if(e.phase==='reveal')oRevealR(e);else oFinalR(e);
+}
+function oLobbyR(e){
+  clearInterval(ON.clock);ON.key='lobby';show('oLobby');
+  $('oCodeBig').textContent=e.code;
+  const link=inviteLink(e.code);$('oLink').textContent=link.replace(/^https?:\/\//,'');
+  if(ON.role==='host')drawQr(link);
+  $('oCount').textContent=`(${e.players.length})`;
+  $('oPlayers').innerHTML=e.players.map(p=>`<span class="pchip${p.id===ON.pid?' me':''}">${esc(p.name)}${p.id===e.host?'<small>Host</small>':''}${ON.role==='host'&&p.id!==ON.pid?`<button type="button" class="kick" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">×</button>`:''}</span>`).join('');
+  const st=e.settings;
+  if(ON.role==='host'){
+    $('oGenres').innerHTML=GENRES.map(g=>`<button type="button" class="chip" data-g="${esc(g)}" aria-pressed="${st.genres.includes(g)}">${esc(g)}<small>${DATA.filter(a=>a.genre===g).length}</small></button>`).join('');
+    for(const [k,id] of [['rounds','oRounds'],['secs','oSecs']])if(document.activeElement!==$(id))$(id).value=String(st[k]);
+  }
+  $('oSummary').textContent=`${st.rounds} rounds · ${st.secs?st.secs+' seconds each':'no timer'} · ${st.genres.join(', ')}`;
+  $('oLobbyMsg').textContent=ON.role==='host'?'Send friends the code or the link. Start when everyone’s in.'
+    :e.players.some(p=>p.id===ON.pid)?`You’re in. Waiting for ${hostName(e)} to start…`:'Joining…';
+}
+function lockedLabel(e,a){
+  if(a.idx>=0)return`Locked in: ${DATA[AIX(e.order[e.round])].songs[a.idx]}`;
+  return a.text?`Locked in for a group vote: “${a.text}”`:'You passed this round';
+}
+function oAnswerR(e){
+  const key=`a${e.gid}-${e.round}`,fresh=key!==ON.key;ON.key=key;
+  if(fresh){$('oGuess').value='';$('oMsg').textContent='';$('oForce').hidden=true;ON.lastTry='';ON.auto=false;ON.pending=null}
+  show('oAnswer');
+  $('oRound').textContent=`Round ${e.round+1} of ${e.order.length} · party ${e.code}`;
+  $('oArtist').textContent=e.order[e.round];
+  $('oStatus').innerHTML=e.players.map(p=>`<span class="pchip${e.answers[p.id]?' on':''}">${esc(p.name)}${e.answers[p.id]?' ✓':''}</span>`).join('');
+  const mine=e.answers[ON.pid]||(ON.pending&&ON.pending.key===key?ON.pending:null);
+  $('oBox').hidden=!!mine;$('oLocked').hidden=!mine;
+  if(mine)$('oLocked').textContent=lockedLabel(e,mine);else if(fresh)setTimeout(()=>$('oGuess').focus(),60);
+  $('oRevealNow').textContent=`Reveal now (${Object.keys(e.answers).length} of ${e.players.length} locked in)`;
+  clearInterval(ON.clock);
+  const ring=$('oRing'),cnt=$('oCnt');
+  if(!e.deadline){ring.style.setProperty('--p',1);cnt.textContent='';ring.classList.remove('hurry');return}
+  const total=e.settings.secs*1000;
+  const tick=()=>{
+    const left=Math.max(0,e.deadline-(Date.now()+(ON.offset||0)));
+    ring.style.setProperty('--p',total?left/total:0);cnt.textContent=Math.ceil(left/1000);ring.classList.toggle('hurry',left<5000);
+    if(left<450&&!ON.auto&&!mine&&$('oGuess').value.trim()){ON.auto=true;oSubmit(false,true)}
+  };
+  tick();ON.clock=setInterval(tick,100);
+}
+function oRevealR(e){
+  clearInterval(ON.clock);
+  const key=`r${e.gid}-${e.round}`,fresh=key!==ON.key;ON.key=key;show('oReveal');
+  const h=e.history[e.history.length-1],ai=AIX(h.artist);
+  $('oRevRound').textContent=`Round ${e.round+1} of ${e.order.length} · party ${e.code}`;
+  $('oRevArtist').textContent=h.artist;
+  const ol=$('oAnswers');ol.classList.toggle('anim',fresh);
+  ol.innerHTML=e.players.filter(p=>h.answers[p.id]).map((p,k)=>{const d=describeAns(ai,h.answers[p.id]);
+    return `<li class="${d.cls}${p.id===ON.pid?' me':''}" style="--d:${(k*0.35).toFixed(2)}s"><div><span class="who">${esc(p.name)}${p.id===ON.pid?' (you)':''}</span><span class="song">${esc(d.song)}</span><span class="tag">${esc(d.tag)}</span>${d.canAllow&&ON.role==='host'?`<button type="button" class="allow" data-id="${esc(p.id)}" aria-pressed="${!!d.allowed}">${d.allowed?'Undo allow':'Allow it (+'+ALLOW+')'}</button>`:''}</div><span class="pts">+${d.pts}</span></li>`}).join('');
+  $('oHits').innerHTML=`<b>The big hits:</b> ${DATA[ai].songs.filter((x,i)=>!DATA[ai].feat.includes(i)).slice(0,5).map(esc).join(' · ')}`;
+  oBoard($('oBoard'),e);
+  $('oNext').textContent=e.round+1<e.order.length?'Next round':'Final scores';
+  $('oWait').textContent=`Waiting for ${hostName(e)} to start the next round…`;
+}
+function oFinalR(e){
+  clearInterval(ON.clock);ON.key='final';show('oFinal');
+  const sc=oScores(e),top=Math.max(0,...sc.map(p=>p.score)),w=sc.filter(p=>p.score===top).map(p=>p.name);
+  $('oWinner').textContent=w.length>1?`${w.join(' and ')} tie`:`${w[0]} wins`;
+  oBoard($('oFinalBoard'),e);
+}
+
+/* -- answering -- */
+async function oSubmit(force,auto){
+  const e=ON.role==='host'?ON.E:ON.view;if(!e||e.phase!=='answer')return;
+  const text=$('oGuess').value.trim(),ai=AIX(e.order[e.round]);let ans;
+  if(force)ans={text:ON.lastTry||text,force:true};
+  else{
+    if(!text)return;
+    const i=match(ai,text);
+    if(i<0&&!auto){ON.lastTry=text;$('oMsg').textContent=`“${text}” isn’t on our list for ${e.order[e.round]}. Check the spelling or try another.`;
+      $('oForce').hidden=false;$('oGuess').select();const f=$('oForm');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');return}
+    ans=i<0?{text,force:true}:{text};
+  }
+  oSend(ans);
+}
+async function oSend(ans){
+  const e=ON.role==='host'?ON.E:ON.view;if(!e||e.phase!=='answer')return;
+  if(ON.role==='host'){hostDo(()=>eAnswer(ON.pid,ans));return}
+  const key=`a${e.gid}-${e.round}`,ai=AIX(e.order[e.round]);
+  ON.pending={key,text:ans.text||'',idx:ans.force||ans.skip||!ans.text?-1:match(ai,ans.text)};oRender();
+  try{await fbReq(`rooms/${ON.code}/answers/${e.gid}-${e.round}/${ON.pid}`,'PUT',{text:ans.text||'',force:!!ans.force,skip:!!ans.skip,t:Date.now()})}
+  catch(err){ON.pending=null;oRender();$('oMsg').textContent='Couldn’t send that. Check your connection and try again.'}
+}
+
+/* -- hosting, joining, leaving -- */
+function oListenHost(){
+  oStop();const c=ON.code;
+  ON.es=[
+    fbListen(`rooms/${c}/joins`,v=>{if(!ON||!ON.E)return;let ch=false;for(const [pid,j] of Object.entries(v||{}))if(j&&eJoin(pid,j.name))ch=true;if(ch){ePublish();oRender()}}),
+    fbListen(`rooms/${c}/answers`,v=>{const e=ON&&ON.E;if(!e||e.phase!=='answer'||!v)return;const r=v[`${e.gid}-${e.round}`];if(!r)return;
+      let ch=false;for(const [pid,a] of Object.entries(r))if(a&&!e.answers[pid]&&e.players.some(p=>p.id===pid)){eAnswer(pid,a);ch=true}
+      if(ch){ePublish();oRender()}})];
+  ON.tick=setInterval(()=>{const e=ON&&ON.E;if(e&&e.phase==='answer'&&e.deadline&&Date.now()>=e.deadline+1000)hostDo(eReveal)},250);
+}
+function oListenPlayer(){
+  oStop();
+  ON.es=[fbListen(`rooms/${ON.code}/game`,v=>{
+    if(!ON)return;
+    if(!v||!v.s){if(ON.view)oEnd('The host ended the party.');return}
+    try{const e=JSON.parse(v.s);ON.view=e;ON.offset=e.hostNow-Date.now();oRender()}catch(err){}
+  })];
+}
+async function oCreate(name){
+  let code='';
+  for(let t=0;t<8;t++){code=Array.from({length:4},()=>CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)]).join('');
+    const g=await fbReq(`rooms/${code}/game`);if(g==null)break}
+  const pid=rid('h');
+  ON={code,role:'host',pid,name,key:'',seen:true,es:[]};
+  ON.E={code,host:pid,gid:0,v:0,phase:'lobby',settings:{rounds:7,secs:25,genres:DEFAULT_ON.slice()},players:[{id:pid,name}],order:[],round:0,answers:{},history:[],deadline:null};
+  store.set('dc-online',{code,role:'host',pid,name});
+  await ePublish();oListenHost();oRender();
+}
+async function oJoin(code,name){
+  const prev=store.get('dc-online',null);
+  const g=await fbReq(`rooms/${code}/game`);
+  if(!g||!g.s)throw new Error('none');
+  if(prev&&prev.code===code&&prev.role==='host'){ON={...prev,key:'',seen:true,es:[]};ON.E=JSON.parse(g.s);oListenHost();oRender();return}
+  const pid=prev&&prev.code===code&&prev.role==='player'?prev.pid:rid('p');
+  ON={code,role:'player',pid,name,key:'',seen:false,es:[],view:null};
+  store.set('dc-online',{code,role:'player',pid,name});
+  await fbReq(`rooms/${code}/joins/${pid}`,'PUT',{name,t:Date.now()});
+  oListenPlayer();oRender();
+}
+function oEnd(msg){
+  oStop();ON=null;store.del('dc-online');document.body.classList.remove('ohost');
+  if(location.search.includes('party='))history.replaceState(null,'',location.pathname);
+  drawSetup();show('setup');if(msg)$('ocSub').textContent=msg;
+}
+function oOpenForm(mode,code){
+  $('oJoinTitle').textContent=mode==='host'?'Host a party':'Join a party';
+  $('oCode').hidden=mode==='host';$('oJoinGo').textContent=mode==='host'?'Create party':'Join';
+  $('oJoinForm').dataset.mode=mode;$('oJoinMsg').textContent='';
+  if(code)$('oCode').value=code;
+  $('oName').value=store.get('dc-name','');
+  show('oJoin');setTimeout(()=>(mode==='join'&&!$('oCode').value?$('oCode'):$('oName')).focus(),60);
+}
+function oDrawCard(){
+  const card=$('onlineCard');card.hidden=!ONLINE_OK;if(!ONLINE_OK)return;
+  $('hostBtn').disabled=!DATA;
+  const sess=store.get('dc-online',null);
+  $('ocResume').hidden=!sess;if(sess)$('ocResume').textContent=`Back to party ${sess.code}`;
+}
+function oBoot(){
+  oDrawCard();if(!ONLINE_OK)return;
+  const m=location.search.match(/[?&]party=([A-Za-z]{4})/);if(!m)return;
+  const code=m[1].toUpperCase(),sess=store.get('dc-online',null);
+  if(sess&&sess.code===code)oJoin(code,sess.name).catch(()=>oEnd('That party has ended.'));
+  else oOpenForm('join',code);
+}
+
+$('hostBtn').addEventListener('click',()=>oOpenForm('host'));
+$('joinBtn').addEventListener('click',()=>oOpenForm('join'));
+$('ocResume').addEventListener('click',()=>{const s=store.get('dc-online',null);if(s)oJoin(s.code,s.name).catch(()=>oEnd('That party has ended.'))});
+$('oJoinBack').addEventListener('click',()=>{drawSetup();show('setup')});
+$('oJoinForm').addEventListener('submit',async ev=>{ev.preventDefault();
+  const mode=ev.currentTarget.dataset.mode,name=$('oName').value.trim().slice(0,20),code=$('oCode').value.toUpperCase().replace(/[^A-Z]/g,'');
+  if(!name){$('oJoinMsg').textContent='Type your name first.';$('oName').focus();return}
+  if(mode==='join'&&code.length!==4){$('oJoinMsg').textContent='Party codes are 4 letters.';$('oCode').focus();return}
+  store.set('dc-name',name);$('oJoinMsg').textContent=mode==='host'?'Creating your party…':'Joining…';
+  try{if(mode==='host')await oCreate(name);else await oJoin(code,name)}
+  catch(err){$('oJoinMsg').textContent=err.message==='none'?'No party with that code. Check it with the host.':'Couldn’t connect. Check your internet and try again.'}
+});
+$('oCopy').addEventListener('click',async()=>{const t=inviteLink(ON.code);
+  try{await navigator.clipboard.writeText(t);$('oCopy').textContent='Copied'}catch(e){$('oCopy').textContent='Copy failed: '+t.replace(/^https?:\/\//,'')}
+  setTimeout(()=>{$('oCopy').textContent='Copy invite link'},2500)});
+$('oPlayers').addEventListener('click',ev=>{const b=ev.target.closest('.kick');if(b&&ON&&ON.role==='host')hostDo(()=>eKick(b.dataset.id))});
+$('oGenres').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b||!ON||ON.role!=='host')return;
+  const g=b.dataset.g,cur=E().settings.genres,next=cur.includes(g)?cur.filter(x=>x!==g):[...cur,g];
+  if(next.length)hostDo(()=>{E().settings.genres=next})});
+for(const [k,id] of [['rounds','oRounds'],['secs','oSecs']])$(id).addEventListener('change',()=>{if(ON&&ON.role==='host')hostDo(()=>{E().settings[k]=+$(id).value})});
+$('oStart').addEventListener('click',()=>{if(ON&&ON.role==='host')hostDo(eStart)});
+$('oRevealNow').addEventListener('click',()=>{if(ON&&ON.role==='host')hostDo(eReveal)});
+$('oNext').addEventListener('click',()=>{if(ON&&ON.role==='host')hostDo(eNext)});
+$('oAgain').addEventListener('click',()=>{if(ON&&ON.role==='host')hostDo(eStart)});
+$('oToLobby').addEventListener('click',()=>{if(ON&&ON.role==='host')hostDo(()=>{Object.assign(E(),{phase:'lobby',order:[],round:0,answers:{},history:[],deadline:null})})});
+$('oAnswers').addEventListener('click',ev=>{const b=ev.target.closest('.allow');if(b&&ON&&ON.role==='host')hostDo(()=>eAllow(b.dataset.id))});
+$('oForm').addEventListener('submit',ev=>{ev.preventDefault();oSubmit(false,false)});
+$('oForce').addEventListener('click',()=>oSubmit(true,false));
+$('oSkip').addEventListener('click',()=>oSend({text:'',skip:true}));
+for(const id of ['oLeave','oLeave2'])$(id).addEventListener('click',()=>{
+  if(!ON)return;
+  if(ON.role==='host')fbReq(`rooms/${ON.code}`,'DELETE').catch(()=>{});
+  else fbReq(`rooms/${ON.code}/joins/${ON.pid}`,'DELETE').catch(()=>{});
+  oEnd(ON&&ON.role==='host'?'Party ended.':'You left the party.')});
+
 /* ---- boot ---- */
 async function load(){
   if(window.SONGS)return window.SONGS;
@@ -525,7 +940,7 @@ function start(hot){
     DATA=d;
     $('loadNote').textContent=`${DATA.length} artists, ${DATA.reduce((n,a)=>n+a.songs.length,0).toLocaleString()} songs. Popularity is all-time Spotify streams, via kworb.net.`;
     $('start').disabled=false;
-    if(hot&&hot.phase){S=hot;restore()}else drawSetup();
+    if(hot&&hot.phase){S=hot;restore()}else{drawSetup();oBoot()}
   }).catch(()=>{$('loadNote').textContent='Couldn’t load the song list. Reload the page to try again.'});
 }
 window.claude?.hot?.snapshot?.(()=>S?JSON.parse(JSON.stringify(S)):{});
